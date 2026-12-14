@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Website Di Kunci Sementara</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100%;
+            background: #090d16;
+            color: #f8fafc;
+            overflow-x: hidden;
+        }
+
+        body {
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Pembungkus latar tetap agar cahaya tidak melebar keluar viewport HP */
+        .bg-layer {
+            position: fixed;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .bg-glow {
+            position: absolute;
+            width: min(75vw, 340px);
+            height: min(75vw, 340px);
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.35;
+            animation: floatGlow 8s ease-in-out infinite alternate;
+        }
+
+        .glow-1 {
+            background: #ef4444;
+            top: -10%;
+            left: -10%;
+        }
+
+        .glow-2 {
+            background: #2563eb;
+            bottom: -10%;
+            right: -10%;
+            animation-delay: -4s;
+        }
+
+        .bg-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 36px 36px;
+            mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+            -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 80%);
+        }
+
+        /* Kartu utama responsif & selalu di tengah */
+        .lock-card {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            padding: clamp(28px, 6vw, 42px) clamp(20px, 5vw, 28px);
+            text-align: center;
+            box-shadow:
+                0 25px 50px -12px rgba(0, 0, 0, 0.65),
+                inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            animation: fadeUp 0.7s ease-out forwards;
+        }
+
+        .icon-wrap {
+            width: clamp(64px, 16vw, 78px);
+            height: clamp(64px, 16vw, 78px);
+            margin: 0 auto 22px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.05));
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.2);
+            animation: pulseRing 2.8s infinite;
+        }
+
+        .icon-wrap svg {
+            width: 46%;
+            height: 46%;
+            stroke: #f87171;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.28);
+            color: #fca5a5;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 1.4px;
+            text-transform: uppercase;
+            margin-bottom: 18px;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #ef4444;
+            box-shadow: 0 0 8px #ef4444;
+            animation: blink 1.4s infinite;
+        }
+
+        h1 {
+            font-size: clamp(1.25rem, 5vw, 1.6rem);
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            line-height: 1.35;
+            background: linear-gradient(135deg, #ffffff 30%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 14px;
+        }
+
+        p {
+            font-size: clamp(0.85rem, 3.5vw, 0.92rem);
+            color: #94a3b8;
+            line-height: 1.65;
+            max-width: 310px;
+            margin: 0 auto;
+        }
+
+        .divider {
+            height: 1px;
+            width: 60%;
+            margin: 24px auto 16px;
+            background: linear-gradient(90deg, transparent, rgba(148, 163, 184, 0.25), transparent);
+        }
+
+        .footer-note {
+            font-size: 0.75rem;
+            color: #64748b;
+            letter-spacing: 0.6px;
+            font-weight: 600;
+        }
+
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulseRing {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.28), 0 0 28px rgba(239, 68, 68, 0.18);
+            }
+            50% {
+                box-shadow: 0 0 0 10px rgba(239, 68, 68, 0), 0 0 36px rgba(239, 68, 68, 0.3);
+            }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.25; }
+        }
+
+        @keyframes floatGlow {
+            from { transform: translate(0, 0) scale(1); }
+            to { transform: translate(16px, 14px) scale(1.08); }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-layer" aria-hidden="true">
+        <div class="bg-glow glow-1"></div>
+        <div class="bg-glow glow-2"></div>
+        <div class="bg-grid"></div>
+    </div>
+
+    <main class="lock-card">
+        <div class="icon-wrap" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+            </svg>
+        </div>
+
+        <div class="status-badge">
+            <span class="status-dot"></span>
+            Akses Dibatasi
+        </div>
+
+        <h1>WEBSITE DI KUNCI SEMENTARA</h1>
+
+        <p>Halaman ini sedang dinonaktifkan sementara oleh pengelola. Silakan kembali lagi beberapa saat nanti.</p>
+
+        <div class="divider"></div>
+        <div class="footer-note">SISTEM TERKUNCI</div>
+    </main>
+</body>
+</html>
