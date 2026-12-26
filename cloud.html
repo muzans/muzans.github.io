@@ -95,8 +95,9 @@ body{background:var(--bg);color:var(--text);line-height:1.5;transition:backgroun
 body.selecting .check{display:block}
 .info{padding:10px 12px;flex:1;min-width:0}
 .name{font-size:.83rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;cursor:pointer}
-.meta{font-size:.7rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;margin-top:3px}
-.size-tag{color:var(--brand);font-weight:700}
+.meta{font-size:.68rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;margin-top:3px;white-space:nowrap;overflow:hidden}
+.size-tag{color:#0d9488;font-weight:700;white-space:nowrap}
+[data-theme="dark"] .size-tag{color:#2dd4bf}
 .actions{display:flex;border-top:1px solid var(--border)}
 .act{flex:1;padding:9px 0;border:none;background:transparent;color:var(--text2);cursor:pointer;font-size:.92rem}
 .act:hover{color:var(--brand)}
@@ -446,20 +447,19 @@ function currentItems(){
 
 function renderCrumbs(){
     const parts = currentFolder ? currentFolder.replace(/\/$/,'').split('/') : [];
-    let html = '';
-    if (parts.length){
-        const parent = parts.slice(0,-1).join('/');
-        html += `<button class="back-btn" onclick="openFolder('${esc(parent ? parent + '/' : '')}')" title="Kembali"><i class="fa-solid fa-arrow-left"></i></button>`;
-    }
-    html += `<span class="crumb ${parts.length?'':'current'}" onclick="openFolder('')"><i class="fa-solid fa-house"></i> Beranda</span>`;
+    const nav = document.getElementById('crumbs');
+    if (!parts.length){ nav.innerHTML = ''; nav.style.display = 'none'; return; }
+    nav.style.display = 'flex';
+    const parent = parts.slice(0,-1).join('/');
+    let html = `<button class="back-btn" onclick="openFolder('${esc(parent ? parent + '/' : '')}')" title="Kembali"><i class="fa-solid fa-arrow-left"></i></button>`;
     let path = '';
     parts.forEach((p,i)=>{
         path += p + '/';
         const isLast = i === parts.length-1;
-        html += `<i class="fa-solid fa-chevron-right crumb-sep"></i>
-                 <span class="crumb ${isLast?'current':''}" onclick="openFolder('${esc(path)}')">${esc(p)}</span>`;
+        if (i > 0) html += `<i class="fa-solid fa-chevron-right crumb-sep"></i>`;
+        html += `<span class="crumb ${isLast?'current':''}" onclick="openFolder('${esc(path)}')">${esc(p)}</span>`;
     });
-    document.getElementById('crumbs').innerHTML = html;
+    nav.innerHTML = html;
 }
 function openFolder(path){ currentFolder = path; selected.clear(); updateSelectionBar(); applyFilters(); }
 
@@ -566,7 +566,7 @@ function renderItems(folders, files){
             </div>
             <div class="info">
                 <span class="name" title="${esc(file.name)}" onclick="showFileDetail('${esc(file.name)}')">${esc(displayName)}</span>
-                <div class="meta"><span class="size-tag">${formatSize(file.size)}</span><span>${folderLabel && (currentFilter==='favorite' || document.getElementById('searchInput').value) ? '📁 '+esc(folderLabel) : dateStr}</span></div>
+                <div class="meta"><span class="size-tag">${formatSize(file.size)}</span>${folderLabel && (currentFilter==='favorite' || document.getElementById('searchInput').value) ? `<span>/${esc(folderLabel)}</span>` : ''}</div>
             </div>
             <div class="menu-bar">
                 <button class="menu-btn" onclick="showFileDetail('${esc(file.name)}')" title="Detail"><i class="fa-solid fa-circle-info"></i></button>
@@ -952,8 +952,11 @@ async function deleteFile(name){
 
 // Tombol ganti tampilan grid/list
 function renderViewToggle(){
-    document.getElementById('viewToggle').innerHTML =
-        viewMode === 'grid' ? '<i class="fa-solid fa-list-ul"></i>' : '<i class="fa-solid fa-grid-2"></i>';
+    const btn = document.getElementById('viewToggle');
+    btn.innerHTML = viewMode === 'grid'
+        ? '<i class="fa-solid fa-table-cells-large"></i>'
+        : '<i class="fa-solid fa-list"></i>';
+    btn.title = viewMode === 'grid' ? 'Tampilan grid — klik untuk list' : 'Tampilan list — klik untuk grid';
 }
 function toggleView(){
     viewMode = viewMode === 'grid' ? 'list' : 'grid';
