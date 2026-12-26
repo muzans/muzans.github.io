@@ -355,6 +355,8 @@ const selected = new Set();
 
 // ============ UTIL ============
 function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+// Untuk nama di dalam onclick='...': tanda kutip satu pada nama file tidak boleh memutus string JS.
+function escJs(s){ return s.replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/\r/g,'\\r').replace(/\n/g,'\\n').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
 function formatSize(b){
     if (!b) return '0 B';
     const k=1024, s=['B','KB','MB','GB','TB'], i=Math.floor(Math.log(b)/Math.log(k));
@@ -451,13 +453,13 @@ function renderCrumbs(){
     if (!parts.length){ nav.innerHTML = ''; nav.style.display = 'none'; return; }
     nav.style.display = 'flex';
     const parent = parts.slice(0,-1).join('/');
-    let html = `<button class="back-btn" onclick="openFolder('${esc(parent ? parent + '/' : '')}')" title="Kembali"><i class="fa-solid fa-arrow-left"></i></button>`;
+    let html = `<button class="back-btn" onclick="openFolder('${escJs(parent ? parent + '/' : '')}')" title="Kembali"><i class="fa-solid fa-arrow-left"></i></button>`;
     let path = '';
     parts.forEach((p,i)=>{
         path += p + '/';
         const isLast = i === parts.length-1;
         if (i > 0) html += `<i class="fa-solid fa-chevron-right crumb-sep"></i>`;
-        html += `<span class="crumb ${isLast?'current':''}" onclick="openFolder('${esc(path)}')">${esc(p)}</span>`;
+        html += `<span class="crumb ${isLast?'current':''}" onclick="openFolder('${escJs(path)}')">${esc(p)}</span>`;
     });
     nav.innerHTML = html;
 }
@@ -484,9 +486,9 @@ function applyFilters(){
     const { folders, files } = currentItems();
 
     let filtered = [...files];
-    if (query || currentFilter === 'favorite'){
-        // Pencarian dan filter Favorit menembus semua folder
-        filtered = allFilesData.filter(f => !f.name.endsWith('/.keep'));
+    if (query || currentFilter !== 'all'){
+        // Pencarian dan semua filter (Favorit/Foto/Video/APK/dll) menembus semua folder
+        filtered = allFilesData.filter(f => f.name !== '.keep' && !f.name.endsWith('/.keep'));
         if (query) filtered = filtered.filter(f => f.name.toLowerCase().includes(query));
     }
     if (currentFilter === 'favorite') filtered = filtered.filter(f => favoritedFiles.has(f.name));
@@ -525,15 +527,15 @@ function renderItems(folders, files){
         const card = document.createElement('div');
         card.className = 'card';
         card.innerHTML = `
-            <div class="preview folder-preview" onclick="openFolder('${esc(path)}')">
+            <div class="preview folder-preview" onclick="openFolder('${escJs(path)}')">
                 <i class="fa-solid fa-folder folder-big"></i>
             </div>
             <div class="info">
-                <span class="name" title="${esc(name)}" onclick="openFolder('${esc(path)}')">${esc(name)}</span>
+                <span class="name" title="${esc(name)}" onclick="openFolder('${escJs(path)}')">${esc(name)}</span>
                 <div class="meta"><span class="size-tag">${formatSize(info.size)}</span><span>${info.count} file</span></div>
             </div>
             <div class="menu-bar">
-                <button class="menu-btn" onclick="openFolderMenu('${esc(path)}','${esc(name)}')" title="Menu folder"><i class="fa-solid fa-bars"></i></button>
+                <button class="menu-btn" onclick="openFolderMenu('${escJs(path)}','${escJs(name)}')" title="Menu folder"><i class="fa-solid fa-bars"></i></button>
             </div>`;
         grid.appendChild(card);
     });
@@ -552,12 +554,12 @@ function renderItems(folders, files){
         const card = document.createElement('div');
         card.className = 'card' + (selected.has(file.name) ? ' selected' : '') + (isLocked ? ' locked' : '');
         card.innerHTML = `
-            <div class="preview" onclick="handlePreview('${file.download_url}','${esc(file.name)}')">
+            <div class="preview" onclick="handlePreview('${file.download_url}','${escJs(file.name)}')">
                 <input type="checkbox" class="check" ${selected.has(file.name)?'checked':''}
-                       onclick="event.stopPropagation();toggleSelect('${esc(file.name)}',this.checked)">
+                       onclick="event.stopPropagation();toggleSelect('${escJs(file.name)}',this.checked)">
                 <div class="badges">
-                    <button class="star-btn lock-btn ${isLocked?'active':''}" onclick="toggleLock(event,'${esc(file.name)}')" title="${isLocked?'Buka kunci':'Kunci file'}"><i class="${lockIcon}"></i></button>
-                    <button class="star-btn ${isFav?'active':''}" onclick="toggleFavorite(event,'${esc(file.name)}')" title="Favorit"><i class="${starIcon}"></i></button>
+                    <button class="star-btn lock-btn ${isLocked?'active':''}" onclick="toggleLock(event,'${escJs(file.name)}')" title="${isLocked?'Buka kunci':'Kunci file'}"><i class="${lockIcon}"></i></button>
+                    <button class="star-btn ${isFav?'active':''}" onclick="toggleFavorite(event,'${escJs(file.name)}')" title="Favorit"><i class="${starIcon}"></i></button>
                     <span class="badge" style="color:${meta.color}">${esc(file.name.split('.').pop().toUpperCase())}</span>
                 </div>
                 ${meta.type==='img'
@@ -565,13 +567,13 @@ function renderItems(folders, files){
                     : `<div class="file-icon" style="background:${meta.bg};color:${meta.color}"><i class="${meta.icon}"></i></div>`}
             </div>
             <div class="info">
-                <span class="name" title="${esc(file.name)}" onclick="showFileDetail('${esc(file.name)}')">${esc(displayName)}</span>
-                <div class="meta"><span class="size-tag">${formatSize(file.size)}</span>${folderLabel && (currentFilter==='favorite' || document.getElementById('searchInput').value) ? `<span>/${esc(folderLabel)}</span>` : ''}</div>
+                <span class="name" title="${esc(file.name)}" onclick="showFileDetail('${escJs(file.name)}')">${esc(displayName)}</span>
+                <div class="meta"><span class="size-tag">${formatSize(file.size)}</span>${folderLabel && (currentFilter!=='all' || document.getElementById('searchInput').value) ? `<span>/${esc(folderLabel)}</span>` : ''}</div>
             </div>
             <div class="menu-bar">
-                <button class="menu-btn" onclick="showFileDetail('${esc(file.name)}')" title="Detail"><i class="fa-solid fa-circle-info"></i></button>
-                <button class="menu-btn" onclick="downloadFile('${file.download_url}','${esc(displayName)}')" title="Download"><i class="fa-solid fa-arrow-down"></i></button>
-                <button class="menu-btn" onclick="openFileMenu('${esc(file.name)}')" title="Menu file"><i class="fa-solid fa-bars"></i></button>
+                <button class="menu-btn" onclick="showFileDetail('${escJs(file.name)}')" title="Detail"><i class="fa-solid fa-circle-info"></i></button>
+                <button class="menu-btn" onclick="downloadFile('${file.download_url}','${escJs(displayName)}')" title="Download"><i class="fa-solid fa-arrow-down"></i></button>
+                <button class="menu-btn" onclick="openFileMenu('${escJs(file.name)}')" title="Menu file"><i class="fa-solid fa-bars"></i></button>
             </div>`;
         grid.appendChild(card);
     });
@@ -647,7 +649,7 @@ async function deleteSelected(){
             method:'POST', headers:{'Content-Type':'application/json'},
             body: JSON.stringify({ keys:[...selected] })
         });
-        selected.forEach(n=>{ if (favoritedFiles.has(n)) database.ref('favorites/'+encodeFirebaseKey(n)).remove(); });
+        selected.forEach(n=>{ if (favoritedFiles.has(n)) database.ref('favorites/'+encodeFirebaseKey(n)).remove(); if (lockedFiles.has(n)) database.ref('locked/'+encodeFirebaseKey(n)).remove(); });
         showToast(`${selected.size} file dihapus`,'success');
         toggleSelecting(false);
         loadFiles();
@@ -662,6 +664,14 @@ async function renameFolder(path, name){
     const clean = nw.trim().replace(/\//g,'-');
     const parent = path.slice(0, path.length - name.length - 1);
     const newPath = parent + clean + '/';
+    if (allFilesData.some(f => f.name.startsWith(newPath))){
+        const okMerge = await showCustomDialog({
+            title:'Folder Sudah Ada',
+            message:`Folder "${clean}" sudah ada. Isi folder ini akan digabung ke sana, file dengan nama sama akan ditimpa. Lanjut?`,
+            isDanger:true, confirmText:'Gabung'
+        });
+        if (!okMerge) return;
+    }
     try{
         const res = await fetch(`${WORKER_URL}/__rename-folder`, {
             method:'POST', headers:{'Content-Type':'application/json'},
@@ -698,6 +708,10 @@ async function deleteFolder(path, name){
             body: JSON.stringify({ prefix: path })
         });
         const data = await res.json();
+        allFilesData.filter(f => f.name.startsWith(path)).forEach(f=>{
+            if (favoritedFiles.has(f.name)) database.ref('favorites/'+encodeFirebaseKey(f.name)).remove();
+            if (lockedFiles.has(f.name)) database.ref('locked/'+encodeFirebaseKey(f.name)).remove();
+        });
         showToast(`Folder dihapus (${data.deleted} objek)`,'success');
         loadFiles();
     }catch(e){ showToast('Gagal menghapus folder','error'); }
@@ -917,6 +931,15 @@ async function renameFile(oldKey){
     if (!nw || nw === oldName) return;
     const finalName = nw.includes('.') ? nw : nw + '.' + oldName.split('.').pop();
     const newKey = folder + finalName;
+    if (allFilesData.some(f=>f.name===newKey)){
+        if (lockedFiles.has(newKey)){ showToast('File tujuan terkunci, tidak bisa ditimpa','error'); return; }
+        const ok = await showCustomDialog({
+            title:'File Sudah Ada',
+            message:`"${finalName}" sudah ada. Timpa file lama?`,
+            isDanger:true, confirmText:'Timpa'
+        });
+        if (!ok) return;
+    }
     try{
         await fetch(`${WORKER_URL}/${oldKey.split('/').map(encodeURIComponent).join('/')}`, {
             method:'POST', body: JSON.stringify({ action:'rename', newName:newKey })
@@ -1057,6 +1080,7 @@ async function moveFile(name, targetDir){
     const newKey = targetDir + fileName;
     if (newKey === name) return;
     if (allFilesData.some(f=>f.name===newKey)){
+        if (lockedFiles.has(newKey)){ showToast('File di folder tujuan terkunci, tidak bisa ditimpa','error'); return; }
         const ok = await showCustomDialog({
             title:'File Sudah Ada',
             message:`"${fileName}" sudah ada di folder tujuan. Timpa?`,
