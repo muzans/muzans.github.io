@@ -484,10 +484,10 @@ function applyFilters(){
     const { folders, files } = currentItems();
 
     let filtered = [...files];
-    if (query){
-        // Saat mencari, cari di semua folder
-        filtered = allFilesData.filter(f =>
-            !f.name.endsWith('/.keep') && f.name.toLowerCase().includes(query));
+    if (query || currentFilter === 'favorite'){
+        // Pencarian dan filter Favorit menembus semua folder
+        filtered = allFilesData.filter(f => !f.name.endsWith('/.keep'));
+        if (query) filtered = filtered.filter(f => f.name.toLowerCase().includes(query));
     }
     if (currentFilter === 'favorite') filtered = filtered.filter(f => favoritedFiles.has(f.name));
     else if (currentFilter !== 'all') filtered = filtered.filter(f => getFileMeta(f.name).type === currentFilter);
@@ -541,7 +541,9 @@ function renderItems(folders, files){
     // Kartu file
     files.forEach(file=>{
         const meta = getFileMeta(file.name);
-        const displayName = file.name.slice(currentFolder.length) || file.name;
+        const displayName = file.name.split('/').pop();
+        const folderLabel = file.name.includes('/')
+            ? file.name.slice(0, file.name.length - displayName.length - 1) : '';
         const dateStr = new Date(file.uploaded).toLocaleDateString('id-ID',{day:'2-digit',month:'short',year:'numeric'});
         const isFav = favoritedFiles.has(file.name);
         const isLocked = lockedFiles.has(file.name);
@@ -564,7 +566,7 @@ function renderItems(folders, files){
             </div>
             <div class="info">
                 <span class="name" title="${esc(file.name)}" onclick="showFileDetail('${esc(file.name)}')">${esc(displayName)}</span>
-                <div class="meta"><span class="size-tag">${formatSize(file.size)}</span><span>${dateStr}</span></div>
+                <div class="meta"><span class="size-tag">${formatSize(file.size)}</span><span>${folderLabel && (currentFilter==='favorite' || document.getElementById('searchInput').value) ? '📁 '+esc(folderLabel) : dateStr}</span></div>
             </div>
             <div class="menu-bar">
                 <button class="menu-btn" onclick="showFileDetail('${esc(file.name)}')" title="Detail"><i class="fa-solid fa-circle-info"></i></button>
